@@ -25,9 +25,12 @@ jobs:
           channel: stable
           cache: true
 
-      # الخطوة دي بتولّد مجلد الأندرويد تلقائياً
-      - name: Create Android Project
-        run: flutter create . --platforms=android --org com.alqiyada
+      # ننشئ مشروعاً مؤقتاً في مجلد منفصل لتوليد ملفات الأندرويد فقط
+      - name: Create Temp Flutter Project
+        run: |
+          flutter create temp_flutter_project --platforms=android --org com.alqiyada
+          cp -r temp_flutter_project/android .
+          rm -rf temp_flutter_project
 
       - name: Get dependencies
         run: flutter pub get
