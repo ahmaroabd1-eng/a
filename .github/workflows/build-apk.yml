@@ -25,18 +25,29 @@ jobs:
           channel: stable
           cache: true
 
-      # ننشئ مشروعاً مؤقتاً في مجلد منفصل لتوليد ملفات الأندرويد فقط
       - name: Create Temp Flutter Project
         run: |
           flutter create temp_flutter_project --platforms=android --org com.alqiyada
           cp -r temp_flutter_project/android .
           rm -rf temp_flutter_project
 
+      # تحديث إصدار Android Gradle Plugin ليتوافق مع Flutter 3.50+
+      - name: Update AGP Version
+        run: |
+          # البحث عن ملف settings.gradle أو settings.gradle.kts وتحديث إصدار AGP
+          if [ -f android/settings.gradle ]; then
+            sed -i 's/id "com.android.application" version ".*"/id "com.android.application" version "9.1.1" apply false/' android/settings.gradle
+          fi
+          if [ -f android/settings.gradle.kts ]; then
+            sed -i 's/id("com.android.application") version ".*"/id("com.android.application") version "9.1.1" apply false/' android/settings.gradle.kts
+          fi
+
       - name: Get dependencies
         run: flutter pub get
 
+      # إضافة --verbose لطباعة تفاصيل الخطأ إذا استمر الفشل
       - name: Build APK
-        run: flutter build apk --release
+        run: flutter build apk --release --verbose
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
