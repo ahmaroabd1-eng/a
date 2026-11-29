@@ -31,22 +31,38 @@ jobs:
           cp -r temp_flutter_project/android .
           rm -rf temp_flutter_project
 
-      # تحديث إصدار Android Gradle Plugin ليتوافق مع Flutter 3.50+
+      # تحديث AGP إلى 9.1.1 (الحد الأدنى المطلوب لـ Flutter 3.50+)
       - name: Update AGP Version
         run: |
-          # البحث عن ملف settings.gradle أو settings.gradle.kts وتحديث إصدار AGP
           if [ -f android/settings.gradle ]; then
             sed -i 's/id "com.android.application" version ".*"/id "com.android.application" version "9.1.1" apply false/' android/settings.gradle
           fi
           if [ -f android/settings.gradle.kts ]; then
             sed -i 's/id("com.android.application") version ".*"/id("com.android.application") version "9.1.1" apply false/' android/settings.gradle.kts
           fi
+          # إذا كان المشروع قديماً ويستخدم classpath
+          if [ -f android/build.gradle ]; then
+            sed -i 's/classpath .com.android.tools.build:gradle:.*./classpath "com.android.tools.build:gradle:9.1.1"/' android/build.gradle
+          fi
+
+      # تنظيف شامل للمشروع وحذف قفل التبعيات القديم
+      - name: Clean Project
+        run: |
+          flutter clean
+          rm -f pubspec.lock
+          rm -rf .dart_tool
+          rm -rf build
+          rm -rf android/.gradle
 
       - name: Get dependencies
         run: flutter pub get
 
-      # إضافة --verbose لطباعة تفاصيل الخطأ إذا استمر الفشل
-      - name: Build APK
+      # بناء نسخة تجريبية (Debug) أولاً للتأكد من سلامة الكود
+      - name: Build Debug APK
+        run: flutter build apk --debug --verbose
+
+      # بناء نسخة الإصدار (Release)
+      - name: Build Release APK
         run: flutter build apk --release --verbose
 
       - name: Upload APK
